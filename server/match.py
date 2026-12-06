@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 from engine import policies as policies_mod
 from engine.battle import Battle
-from engine.decks import Deck
+from engine.decks import Deck, starter_deck
 
 ROOM_CODE_LENGTH = 4
 # I, O, 0 and 1 are omitted — codes get read aloud and typed on phones.
@@ -45,6 +45,14 @@ class Player:
     @property
     def is_npc(self) -> bool:
         return self.send is None
+
+
+def house_player(difficulty: str) -> Player:
+    """The AI seat of a vs-house room. One definition, shared by the server
+    and the in-browser build, so both play the same opponent."""
+    return Player(name=f"{difficulty.title()} AI",
+                  deck=starter_deck("sentinel"),
+                  send=None, difficulty=difficulty)
 
 
 @dataclass

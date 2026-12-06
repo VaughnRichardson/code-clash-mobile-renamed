@@ -19,12 +19,11 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from engine import cards as cards_mod
-from engine import items as items_mod
-from engine.decks import Deck, DeckError, catalog_payload, starter_deck
+from engine.decks import Deck, DeckError
 from engine.policies import DIFFICULTIES
 
-from .match import Match, Player, Room, make_room_code
+from .catalog import full_catalog
+from .match import Match, Player, Room, house_player, make_room_code
 
 log = logging.getLogger("cardclash")
 
@@ -49,14 +48,7 @@ MAX_ROOMS = 200
 
 @app.get("/api/catalog")
 async def get_catalog() -> JSONResponse:
-    payload = catalog_payload()
-    payload["items"] = items_mod.catalog_payload()
-    # Ability text, so the client can explain a keyword where it is shown
-    # instead of printing a bare word like "Resolve" at the player.
-    payload["abilities"] = list(cards_mod.ABILITY_INFO.values())
-    payload["difficulties"] = list(DIFFICULTIES)
-    payload["starter_deck"] = starter_deck().to_dict()
-    return JSONResponse(payload)
+    return JSONResponse(full_catalog())
 
 
 @app.get("/api/health")
@@ -154,9 +146,7 @@ async def game_socket(ws: WebSocket) -> None:
                     ROOMS[code] = room
                     seat = room.add(player)
                     if vs_npc:
-                        room.add(Player(name=f"{difficulty.title()} AI",
-                                        deck=starter_deck("sentinel"),
-                                        send=None, difficulty=difficulty))
+                        room.add(house_player(difficulty))
                 else:
                     code = str(message.get("code") or "").upper().strip()
                     room = ROOMS.get(code)
