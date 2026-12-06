@@ -2,7 +2,7 @@ import './styles.css'
 import './reference.css'
 import './reference-fixes.css'
 import { BattleScreen } from './battle'
-import { image } from './art'
+import { ART_ROOT, image } from './art'
 import { loadSavedDeck, renderDeckBuilder } from './deckbuilder'
 import { Connection, loadCatalog } from './net'
 import { button, clear, el } from './ui'
@@ -13,7 +13,11 @@ import { layoutEditorEnabled } from './layout-editor'
 type Screen = 'home' | 'campaign' | 'compete' | 'deck' | 'lobby' | 'battle'
 
 const root = document.getElementById('app')!
-const connection = new Connection()
+// The artifact build (`npm run build:artifact`) has no server to reach: the
+// engine and `server/match.py` run in the page instead, behind the same surface.
+const local = import.meta.env.MODE === 'artifact' ? await import('./local') : null
+const connection = local ? new local.LocalConnection() : new Connection()
+const fetchCatalog = local ? local.loadLocalCatalog : loadCatalog
 let catalog: Catalog
 let deck: DeckPayload
 let screen: Screen = 'home'
@@ -58,7 +62,7 @@ function startOfflineBattle(mode: 'campaign' | 'compete'): void {
   root.append(el('header', { class: 'mockup-real-battle-head' },
     button('Back to menu', () => { screen = 'home'; render() }, { class: 'mockup-secondary' }),
     el('span', { class: 'mockup-eyebrow', text: mode === 'compete' ? 'Offline compete preview' : 'Offline campaign preview' })))
-  const frame = el('iframe', { class: 'mockup-real-battle', title: 'Offline Card Clash battle', src: '/mockup/card-clash-game.html' })
+  const frame = el('iframe', { class: 'mockup-real-battle', title: 'Offline Card Clash battle', src: `${import.meta.env.BASE_URL}mockup/card-clash-game.html` })
   frame.addEventListener('load', () => frame.contentWindow?.postMessage({
     type: 'cc-configure-battle', deck: selectedDeck.cards,
     leader: selectedDeck.leader,
@@ -115,9 +119,9 @@ function renderHome(): void {
     return node
   }
   root.append(el('main', { class: 'reference-home-menu' },
-    tile('campaign', 'Campaign', '/art/ui/modes/campaign-deity-card-hd.png', 'Play the house'),
-    tile('collection', 'Collection', '/art/ui/modes/collection-hedgehog-card-hd.png', `${deck.cards.length} cards ready`),
-    tile('compete', 'Compete', '/art/ui/modes/compete-deity-card-hd.png', 'Find a rival')))
+    tile('campaign', 'Campaign', `${ART_ROOT}/ui/modes/campaign-deity-card-hd.png`, 'Play the house'),
+    tile('collection', 'Collection', `${ART_ROOT}/ui/modes/collection-hedgehog-card-hd.png`, `${deck.cards.length} cards ready`),
+    tile('compete', 'Compete', `${ART_ROOT}/ui/modes/compete-deity-card-hd.png`, 'Find a rival')))
 
   const difficulty = el('select', { id: 'difficulty' })
   for (const level of catalog.difficulties) difficulty.append(el('option', {
@@ -283,7 +287,8 @@ connection.onMessage = message => {
 
 async function boot(): Promise<void> {
   mountAtmosphere()
-  try { catalog = await loadCatalog() } catch (error) { root.append(el('div', { class: 'error', text: `Could not reach the server: ${String(error)}` })); return }
+  if (local) root.append(el('div', { class: 'panel waiting', text: 'Setting the table' }))
+  try { catalog = await fetchCatalog() } catch (error) { root.append(el('div', { class: 'error', text: `Could not reach the server: ${String(error)}` })); return }
   deck = loadSavedDeck(catalog)
   if (offlineMode) { status = 'open'; render(); return }
   connection.connect(); render()

@@ -46,15 +46,19 @@ const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g,
 /** The unit's illustration, or null when nothing has been drawn for it — the
  *  boss and any card added ahead of its art land here, and the card falls back
  *  to its own frame rather than to a broken image. */
+/** Where `public/art` is served. Relative to the build's base, so the same
+ *  bundle works at `/` behind the server and inside a hosted artifact. */
+export const ART_ROOT = `${import.meta.env.BASE_URL}art`
+
 export function cardArt(name: string): string | null {
   const id = slug(name)
-  return CARD_ART.has(id) ? `/art/cards/${id}.png` : null
+  return CARD_ART.has(id) ? `${ART_ROOT}/cards/${id}.png` : null
 }
 
 export function leaderArt(id: string | null | undefined): string | null {
   if (!id) return null
   if (!LEADER_ART.has(id)) return null
-  return `/art/leaders/${id}.${LEADER_JPG.has(id) ? 'jpg' : 'png'}`
+  return `${ART_ROOT}/leaders/${id}.${LEADER_JPG.has(id) ? 'jpg' : 'png'}`
 }
 
 /** An `<img>` sized to its box by CSS, never by the file. Decoding is async and
@@ -79,6 +83,6 @@ export function icon(id: string, cls = ''): HTMLElement {
   const node = document.createElement('span')
   node.className = `ico ${cls}`.trim()
   node.setAttribute('aria-hidden', 'true')
-  node.style.setProperty('--ico', `url(/art/icons/${id}.png)`)
+  node.style.setProperty('--ico', `url(${ART_ROOT}/icons/${id}.png)`)
   return node
 }

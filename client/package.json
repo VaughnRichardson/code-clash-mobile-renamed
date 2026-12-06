@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:artifact": "tsc --noEmit && vite build --mode artifact --base ./ --outDir dist-artifact",
     "preview": "vite preview",
     "test": "playwright test",
     "test:mockup": "playwright test regression.spec.ts --grep \\[mockup\\]",
@@ -14,7 +15,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
+    "@types/node": "^22.20.7",
     "pngjs": "^7.0.0",
+    "pyodide": "0.28.3",
     "typescript": "^5.7.2",
     "vite": "^6.0.3"
   }

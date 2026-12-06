@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 client/node_modules/
 client/dist/
+client/dist-artifact/
 client/test-results/
 client/playwright-report/
 .venv/
